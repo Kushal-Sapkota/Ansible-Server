@@ -1,5 +1,8 @@
 ---
-- name: restart ssh
+- name: Restart SSH
   service:
-    name: ssh
+    name: "{{ ssh_service_name }}"
     state: restarted
+  # Restart asynchronously so the playbook can reconnect on the new port.
+  async: 30
+  poll: 0

@@ -5,11 +5,11 @@
 
 - name: Set hostname
   hostname:
-    name: "{{ inventory_hostname }}"
+    name: "{{ server_hostname | default(inventory_hostname) }}"
 
 - name: Update apt cache and upgrade all packages
   apt:
-    update_cache: yes
+    update_cache: true
     upgrade: dist
     cache_valid_time: 3600
 

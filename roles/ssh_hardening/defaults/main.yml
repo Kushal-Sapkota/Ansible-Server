@@ -1,0 +1,5 @@
+---
+custom_ssh_port: 2222
+ssh_max_auth_tries: 3
+ssh_login_grace_time: 30
+ssh_service_name: ssh

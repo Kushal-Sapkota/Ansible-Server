@@ -1,0 +1,15 @@
+# Ansible Vault secrets — never commit encrypted or plain vault files
+group_vars/vault.yml
+
+# Retry files
+*.retry
+
+# Local overrides
+inventory/local.yml
+*.local.yml
+
+# Python / editor
+__pycache__/
+*.pyc
+.vscode/
+.idea/

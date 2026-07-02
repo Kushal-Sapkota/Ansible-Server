@@ -1,41 +1,30 @@
 ---
-- name: Ensure UFW is installed
+- name: Install UFW
   apt:
     name: ufw
     state: present
 
-- name: Set UFW default deny incoming
+- name: Set UFW default incoming policy
   ufw:
-    default: deny
+    default: "{{ ufw_default_incoming }}"
     direction: incoming
 
-- name: Set UFW default allow outgoing
+- name: Set UFW default outgoing policy
   ufw:
-    default: allow
+    default: "{{ ufw_default_outgoing }}"
     direction: outgoing
 
-- name: Allow custom SSH port
+- name: Allow TCP ports through UFW
   ufw:
     rule: allow
-    port: "{{ custom_ssh_port | string }}"
+    port: "{{ item | string }}"
     proto: tcp
-
-- name: Allow HTTP
-  ufw:
-    rule: allow
-    port: "80"
-    proto: tcp
-
-- name: Allow HTTPS
-  ufw:
-    rule: allow
-    port: "443"
-    proto: tcp
+  loop: "{{ ufw_allowed_tcp_ports | unique }}"
 
 - name: Enable UFW logging
   ufw:
-    logging: "on"
+    logging: "{{ ufw_logging }}"
 
-- name: Enable UFW and prevent it from blocking the current SSH session
+- name: Enable UFW
   ufw:
     state: enabled

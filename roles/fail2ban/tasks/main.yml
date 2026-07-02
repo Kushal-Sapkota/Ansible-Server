@@ -4,25 +4,17 @@
     name: fail2ban
     state: present
 
-- name: Configure jail.local for SSH
-  copy:
+- name: Deploy jail.local configuration
+  template:
+    src: jail.local.j2
     dest: /etc/fail2ban/jail.local
-    content: |
-      [sshd]
-      enabled = true
-      port = {{ custom_ssh_port }}
-      filter = sshd
-      logpath = /var/log/auth.log
-      maxretry = 3
-      bantime = 1h
-      findtime = 10m
     owner: root
     group: root
-    mode: '0644'
-  notify: restart fail2ban
+    mode: "0644"
+  notify: Restart fail2ban
 
-- name: Ensure fail2ban service is enabled and started
+- name: Enable and start fail2ban
   service:
     name: fail2ban
     state: started
-    enabled: yes
+    enabled: true

@@ -1,5 +1,5 @@
 ---
-- name: Make sure we have a 'sudo' group
+- name: Ensure sudo group exists
   group:
     name: sudo
     state: present
@@ -9,25 +9,50 @@
     name: "{{ new_username }}"
     state: present
     groups: sudo
-    append: yes
-    create_home: yes
+    append: true
+    create_home: true
     shell: /bin/bash
 
-- name: Set up passwordless sudo for the user
-  lineinfile:
-    path: /etc/sudoers.d/{{ new_username }}
-    line: "{{ new_username }} ALL=(ALL) NOPASSWD: ALL"
-    validate: 'visudo -cf %s'
-    mode: '0440'
-    create: yes
+- name: Configure passwordless sudo
+  copy:
+    dest: "/etc/sudoers.d/{{ new_username }}"
+    content: "{{ new_username }} ALL=(ALL) NOPASSWD: ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
 
-- name: Set up authorized keys for the user
+- name: Resolve SSH public key content
+  set_fact:
+    _ssh_public_key: >-
+      {{
+        ssh_public_key_content
+        if (ssh_public_key_content is defined and ssh_public_key_content | length > 0)
+        else lookup('file', ssh_public_key | regex_replace('^~', lookup('env', 'HOME')))
+      }}
+
+- name: Deploy SSH public key for non-root user
   authorized_key:
     user: "{{ new_username }}"
     state: present
-    key: "{{ ssh_public_key_content | default(lookup('file', ssh_public_key | default('~/.ssh/id_rsa.pub'))) }}"
+    key: "{{ _ssh_public_key }}"
+    exclusive: false
 
-- name: Lock root password
+- name: Verify authorized_keys file exists
+  stat:
+    path: "/home/{{ new_username }}/.ssh/authorized_keys"
+  register: authorized_keys_stat
+
+- name: Confirm SSH key deployment before hardening
+  assert:
+    that:
+      - authorized_keys_stat.stat.exists
+      - authorized_keys_stat.stat.size > 0
+    fail_msg: >-
+      SSH public key was not deployed for {{ new_username }}.
+      Fix ssh_public_key or ssh_public_key_content before continuing.
+
+- name: Lock root account password
   user:
     name: root
-    password_lock: yes
+    password_lock: true

@@ -1,33 +1,109 @@
 ---
-- name: Verify Post-Setup State
+# Post-provisioning verification playbook.
+#
+# Run from your local machine after site.yml completes:
+#   ansible-playbook verify.yml
+#
+# Ensure inventory/hosts.yml uses the hardened connection settings:
+#   ansible_user: deployer
+#   ansible_port: 2222
+
+- name: Verify hardened server state
   hosts: all
-  become: yes
-  gather_facts: no
+  gather_facts: false
+
   tasks:
-    - name: Verify UFW is active
-      command: ufw status
+    - name: Verify SSH login on custom port with non-root user
+      command: >-
+        ssh -o BatchMode=yes
+        -o StrictHostKeyChecking=accept-new
+        -o ConnectTimeout=10
+        -p {{ custom_ssh_port }}
+        -i {{ verify_ssh_private_key | regex_replace('^~', lookup('env', 'HOME')) }}
+        {{ new_username }}@{{ ansible_host | default(inventory_hostname) }}
+        echo "ssh_ok"
+      delegate_to: localhost
+      become: false
+      register: ssh_user_login
+      changed_when: false
+      failed_when: ssh_user_login.rc != 0 or '"ssh_ok"' not in ssh_user_login.stdout
+
+    - name: Verify root SSH login is rejected
+      command: >-
+        ssh -o BatchMode=yes
+        -o StrictHostKeyChecking=no
+        -o ConnectTimeout=10
+        -p {{ custom_ssh_port }}
+        -i {{ verify_ssh_private_key | regex_replace('^~', lookup('env', 'HOME')) }}
+        root@{{ ansible_host | default(inventory_hostname) }}
+        echo "should_not_work"
+      delegate_to: localhost
+      become: false
+      register: ssh_root_login
+      changed_when: false
+      failed_when: ssh_root_login.rc == 0
+
+    - name: Verify password authentication is rejected
+      command: >-
+        ssh -o PreferredAuthentications=password
+        -o PubkeyAuthentication=no
+        -o StrictHostKeyChecking=no
+        -o ConnectTimeout=10
+        -p {{ custom_ssh_port }}
+        {{ new_username }}@{{ ansible_host | default(inventory_hostname) }}
+        echo "should_not_work"
+      delegate_to: localhost
+      become: false
+      register: ssh_password_auth
+      changed_when: false
+      failed_when: ssh_password_auth.rc == 0
+
+- name: Verify services and firewall on target host
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Check UFW is active
+      command: ufw status verbose
       register: ufw_status
       changed_when: false
       failed_when: "'Status: active' not in ufw_status.stdout"
 
-    - name: Verify fail2ban is running
+    - name: Check UFW allows custom SSH port
+      command: ufw status
+      register: ufw_rules
+      changed_when: false
+      failed_when: (custom_ssh_port | string) not in ufw_rules.stdout
+
+    - name: Check UFW allows HTTP and HTTPS
+      command: ufw status
+      register: ufw_web_rules
+      changed_when: false
+      failed_when: "'80' not in ufw_web_rules.stdout or '443' not in ufw_web_rules.stdout"
+
+    - name: Check fail2ban is running
       command: systemctl is-active fail2ban
       register: fail2ban_status
       changed_when: false
-      failed_when: fail2ban_status.stdout != "active"
+      failed_when: fail2ban_status.stdout.strip() != 'active'
 
-    - name: Verify Docker is installed and running
+    - name: Check Docker service is running
       command: systemctl is-active docker
       register: docker_status
       changed_when: false
-      failed_when: docker_status.stdout != "active"
+      failed_when: docker_status.stdout.strip() != 'active'
 
-    - name: Verify custom SSH port is listening
-      wait_for:
-        port: "{{ custom_ssh_port }}"
-        state: started
-        timeout: 5
+    - name: Check Docker is accessible by non-root user
+      become: true
+      become_user: "{{ new_username }}"
+      command: docker ps
+      register: docker_user_access
+      changed_when: false
+      failed_when: docker_user_access.rc != 0
 
-    - name: Print success message
+    - name: Report verification success
       debug:
-        msg: "All verifications passed successfully! The server is hardened and Docker is ready."
+        msg: >-
+          All checks passed. Server is hardened on SSH port {{ custom_ssh_port }},
+          UFW is active, fail2ban is running, and Docker is available to {{ new_username }}.

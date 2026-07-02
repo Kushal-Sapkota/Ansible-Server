@@ -1,9 +1,20 @@
 ---
-# Example Vault File
-# 1. Copy this file: cp vault.yml.example vault.yml
-# 2. Encrypt it: ansible-vault encrypt group_vars/vault.yml
-# 3. Use it in playbooks and run with --ask-vault-pass
+# Example Ansible Vault file
+#
+# 1. Copy this file:
+#      cp group_vars/vault.yml.example group_vars/vault.yml
+#
+# 2. Edit vault.yml with your secrets, then encrypt:
+#      ansible-vault encrypt group_vars/vault.yml
+#
+# 3. Run playbooks with:
+#      ansible-playbook site.yml --ask-vault-pass
+#    Or use a vault password file:
+#      ansible-playbook site.yml --vault-password-file ~/.vault_pass
+#
+# Ansible automatically loads group_vars/vault.yml when present.
+# Reference vaulted variables in tasks as you would any other variable.
 
-# Example sensitive data:
-# db_password: "super_secret_password"
-# api_key: "abc123xyz"
+# Example secrets (replace with real values before encrypting):
+# vault_api_token: "replace-me"
+# vault_db_password: "replace-me"

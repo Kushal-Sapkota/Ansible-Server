@@ -1,47 +1,73 @@
 ---
 - name: Pre-flight checks and server provisioning
   hosts: all
-  become: yes
-  gather_facts: yes
+  become: true
+  gather_facts: true
 
   pre_tasks:
     - name: Verify Ansible version is 2.12 or higher
       assert:
         that:
-          - ansible_version.full is version_compare('2.12', '>=')
-        msg: "This playbook requires Ansible >= 2.12. Please upgrade Ansible."
-      tags: always
+          - ansible_version.full is version('2.12', '>=')
+        fail_msg: >-
+          Ansible {{ ansible_version.full }} detected.
+          This project requires Ansible >= 2.12.
+      tags: [always]
 
-    - name: Verify OS is Ubuntu 22.04
+    - name: Verify target OS is Ubuntu 22.04
       assert:
         that:
           - ansible_distribution == 'Ubuntu'
           - ansible_distribution_version == '22.04'
-        msg: "This playbook only supports Ubuntu 22.04. Found {{ ansible_distribution }} {{ ansible_distribution_version }}."
-      tags: always
+        fail_msg: >-
+          Unsupported OS: {{ ansible_distribution }} {{ ansible_distribution_version }}.
+          This playbook only supports Ubuntu 22.04 LTS.
+      tags: [always]
 
     - name: Verify SSH connectivity
-      ping:
-      tags: always
+      ansible.builtin.ping:
+      tags: [always]
 
   roles:
     - role: common
-      tags: ['common']
+      tags: [common]
 
     - role: users
-      tags: ['users']
+      tags: [users]
 
     - role: ssh_hardening
-      tags: ['ssh_hardening']
+      tags: [ssh_hardening]
 
     - role: firewall
-      tags: ['firewall']
+      tags: [firewall]
 
     - role: fail2ban
-      tags: ['fail2ban']
+      tags: [fail2ban]
 
     - role: docker
-      tags: ['docker']
+      tags: [docker]
 
     - role: unattended_upgrades
-      tags: ['unattended_upgrades']
+      tags: [unattended_upgrades]
+
+  post_tasks:
+    - name: Apply pending SSH restart after firewall rules are in place
+      meta: flush_handlers
+      tags: [ssh_hardening, always]
+
+    - name: Wait for SSH to listen on custom port
+      wait_for:
+        host: "{{ ansible_host | default(inventory_hostname) }}"
+        port: "{{ custom_ssh_port }}"
+        delay: 3
+        timeout: 120
+      delegate_to: localhost
+      become: false
+      tags: [ssh_hardening, always]
+
+    - name: Remind operator to update inventory for future runs
+      debug:
+        msg: >-
+          Provisioning complete. Update inventory/hosts.yml for subsequent runs:
+          ansible_user={{ new_username }}, ansible_port={{ custom_ssh_port }}
+      tags: [always]

@@ -1,19 +1,31 @@
 ---
-# SSH settings
+# ---------------------------------------------------------------------------
+# Server identity
+# ---------------------------------------------------------------------------
+timezone: "UTC"
+
+# ---------------------------------------------------------------------------
+# SSH hardening
+# ---------------------------------------------------------------------------
 custom_ssh_port: 2222
 ssh_max_auth_tries: 3
 ssh_login_grace_time: 30
 
-# User settings
+# ---------------------------------------------------------------------------
+# User provisioning
+# ---------------------------------------------------------------------------
 new_username: deployer
-# IMPORTANT: Put the path to the public key you want to copy to the new user.
-# By default, it uses the key of the user running Ansible.
-# ssh_public_key: "~/.ssh/id_rsa.pub"
-# Or you can define the string literal directly:
-# ssh_public_key_content: "ssh-rsa AAAAB3NzaC1..."
 
-# Common server settings
-timezone: "UTC"
+# Path to the public key copied to the new user's authorized_keys.
+# Defaults to the key of the user running Ansible.
+ssh_public_key: "~/.ssh/id_rsa.pub"
+
+# Alternatively, paste the key content directly (overrides ssh_public_key):
+# ssh_public_key_content: "ssh-ed25519 AAAA... user@host"
+
+# ---------------------------------------------------------------------------
+# Base packages (common role)
+# ---------------------------------------------------------------------------
 common_packages:
   - curl
   - git
@@ -22,10 +34,39 @@ common_packages:
   - net-tools
   - unzip
 
-# Docker settings
+# ---------------------------------------------------------------------------
+# Firewall (UFW)
+# ---------------------------------------------------------------------------
+ufw_allowed_tcp_ports:
+  - "{{ custom_ssh_port }}"
+  - 80
+  - 443
+
+ufw_default_incoming: deny
+ufw_default_outgoing: allow
+ufw_logging: "on"
+
+# ---------------------------------------------------------------------------
+# Fail2ban
+# ---------------------------------------------------------------------------
+fail2ban_sshd_maxretry: 3
+fail2ban_sshd_bantime: "1h"
+fail2ban_sshd_findtime: "10m"
+
+# ---------------------------------------------------------------------------
+# Docker
+# ---------------------------------------------------------------------------
 docker_users:
   - "{{ new_username }}"
 
-# Unattended Upgrades settings
+# Architecture for Docker apt repo (auto-detected if not set)
+# docker_apt_arch: amd64
+
+# ---------------------------------------------------------------------------
+# Unattended upgrades
+# ---------------------------------------------------------------------------
 unattended_mail: root
 unattended_automatic_reboot_time: "03:00"
+
+# Private key used by verify.yml for SSH checks (local machine path)
+verify_ssh_private_key: "~/.ssh/id_rsa"

@@ -1,0 +1,8 @@
+---
+ufw_default_incoming: deny
+ufw_default_outgoing: allow
+ufw_logging: "on"
+ufw_allowed_tcp_ports:
+  - "{{ custom_ssh_port }}"
+  - 80
+  - 443

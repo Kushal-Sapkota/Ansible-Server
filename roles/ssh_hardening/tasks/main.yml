@@ -1,56 +1,60 @@
 ---
-- name: Update SSH Port
+- name: Configure SSH port
   lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^#?Port '
     line: "Port {{ custom_ssh_port }}"
-    validate: 'sshd -t -f %s'
-  notify: restart ssh
+    validate: "sshd -t -f %s"
+  notify: Restart SSH
 
-- name: Disable Root Login
+- name: Disable root login
   lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^#?PermitRootLogin '
     line: "PermitRootLogin no"
-    validate: 'sshd -t -f %s'
-  notify: restart ssh
+    validate: "sshd -t -f %s"
+  notify: Restart SSH
 
-- name: Disable Password Authentication
+- name: Disable password authentication
   lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^#?PasswordAuthentication '
     line: "PasswordAuthentication no"
-    validate: 'sshd -t -f %s'
-  notify: restart ssh
+    validate: "sshd -t -f %s"
+  notify: Restart SSH
 
-- name: Disable Empty Passwords
+- name: Disable empty passwords
   lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^#?PermitEmptyPasswords '
     line: "PermitEmptyPasswords no"
-    validate: 'sshd -t -f %s'
-  notify: restart ssh
+    validate: "sshd -t -f %s"
+  notify: Restart SSH
 
 - name: Set MaxAuthTries
   lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^#?MaxAuthTries '
     line: "MaxAuthTries {{ ssh_max_auth_tries }}"
-    validate: 'sshd -t -f %s'
-  notify: restart ssh
+    validate: "sshd -t -f %s"
+  notify: Restart SSH
 
 - name: Set LoginGraceTime
   lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^#?LoginGraceTime '
     line: "LoginGraceTime {{ ssh_login_grace_time }}"
-    validate: 'sshd -t -f %s'
-  notify: restart ssh
+    validate: "sshd -t -f %s"
+  notify: Restart SSH
 
-- name: Allow only the created non-root user
+- name: Restrict SSH to non-root user only
   lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^#?AllowUsers '
     line: "AllowUsers {{ new_username }}"
-    validate: 'sshd -t -f %s'
-  notify: restart ssh
+    validate: "sshd -t -f %s"
+  notify: Restart SSH
+
+- name: Validate sshd configuration
+  command: sshd -t
+  changed_when: false

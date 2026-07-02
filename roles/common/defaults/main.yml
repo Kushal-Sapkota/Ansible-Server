@@ -1,0 +1,9 @@
+---
+timezone: "UTC"
+common_packages:
+  - curl
+  - git
+  - vim
+  - htop
+  - net-tools
+  - unzip

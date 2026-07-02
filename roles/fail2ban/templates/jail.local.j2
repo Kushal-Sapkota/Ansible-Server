@@ -1,0 +1,14 @@
+# Fail2ban jail.local — do not edit jail.conf directly
+[DEFAULT]
+bantime  = 1h
+findtime = 10m
+maxretry = 3
+
+[sshd]
+enabled  = true
+port     = {{ custom_ssh_port }}
+filter   = sshd
+logpath  = /var/log/auth.log
+maxretry = {{ fail2ban_sshd_maxretry }}
+bantime  = {{ fail2ban_sshd_bantime }}
+findtime = {{ fail2ban_sshd_findtime }}

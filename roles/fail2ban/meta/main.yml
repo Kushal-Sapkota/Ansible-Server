@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: fail2ban
+  description: Fail2ban brute-force protection for SSH
+  license: MIT
+  min_ansible_version: "2.12"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+
+dependencies: []
