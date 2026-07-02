@@ -1,0 +1,9 @@
+---
+# Example Vault File
+# 1. Copy this file: cp vault.yml.example vault.yml
+# 2. Encrypt it: ansible-vault encrypt group_vars/vault.yml
+# 3. Use it in playbooks and run with --ask-vault-pass
+
+# Example sensitive data:
+# db_password: "super_secret_password"
+# api_key: "abc123xyz"

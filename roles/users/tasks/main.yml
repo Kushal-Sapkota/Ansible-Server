@@ -1,0 +1,33 @@
+---
+- name: Make sure we have a 'sudo' group
+  group:
+    name: sudo
+    state: present
+
+- name: Create non-root user
+  user:
+    name: "{{ new_username }}"
+    state: present
+    groups: sudo
+    append: yes
+    create_home: yes
+    shell: /bin/bash
+
+- name: Set up passwordless sudo for the user
+  lineinfile:
+    path: /etc/sudoers.d/{{ new_username }}
+    line: "{{ new_username }} ALL=(ALL) NOPASSWD: ALL"
+    validate: 'visudo -cf %s'
+    mode: '0440'
+    create: yes
+
+- name: Set up authorized keys for the user
+  authorized_key:
+    user: "{{ new_username }}"
+    state: present
+    key: "{{ ssh_public_key_content | default(lookup('file', ssh_public_key | default('~/.ssh/id_rsa.pub'))) }}"
+
+- name: Lock root password
+  user:
+    name: root
+    password_lock: yes

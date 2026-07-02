@@ -1,0 +1,56 @@
+---
+- name: Update SSH Port
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?Port '
+    line: "Port {{ custom_ssh_port }}"
+    validate: 'sshd -t -f %s'
+  notify: restart ssh
+
+- name: Disable Root Login
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?PermitRootLogin '
+    line: "PermitRootLogin no"
+    validate: 'sshd -t -f %s'
+  notify: restart ssh
+
+- name: Disable Password Authentication
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?PasswordAuthentication '
+    line: "PasswordAuthentication no"
+    validate: 'sshd -t -f %s'
+  notify: restart ssh
+
+- name: Disable Empty Passwords
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?PermitEmptyPasswords '
+    line: "PermitEmptyPasswords no"
+    validate: 'sshd -t -f %s'
+  notify: restart ssh
+
+- name: Set MaxAuthTries
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?MaxAuthTries '
+    line: "MaxAuthTries {{ ssh_max_auth_tries }}"
+    validate: 'sshd -t -f %s'
+  notify: restart ssh
+
+- name: Set LoginGraceTime
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?LoginGraceTime '
+    line: "LoginGraceTime {{ ssh_login_grace_time }}"
+    validate: 'sshd -t -f %s'
+  notify: restart ssh
+
+- name: Allow only the created non-root user
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?AllowUsers '
+    line: "AllowUsers {{ new_username }}"
+    validate: 'sshd -t -f %s'
+  notify: restart ssh

@@ -1,0 +1,31 @@
+---
+# SSH settings
+custom_ssh_port: 2222
+ssh_max_auth_tries: 3
+ssh_login_grace_time: 30
+
+# User settings
+new_username: deployer
+# IMPORTANT: Put the path to the public key you want to copy to the new user.
+# By default, it uses the key of the user running Ansible.
+# ssh_public_key: "~/.ssh/id_rsa.pub"
+# Or you can define the string literal directly:
+# ssh_public_key_content: "ssh-rsa AAAAB3NzaC1..."
+
+# Common server settings
+timezone: "UTC"
+common_packages:
+  - curl
+  - git
+  - vim
+  - htop
+  - net-tools
+  - unzip
+
+# Docker settings
+docker_users:
+  - "{{ new_username }}"
+
+# Unattended Upgrades settings
+unattended_mail: root
+unattended_automatic_reboot_time: "03:00"

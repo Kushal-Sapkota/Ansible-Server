@@ -1,0 +1,33 @@
+---
+- name: Verify Post-Setup State
+  hosts: all
+  become: yes
+  gather_facts: no
+  tasks:
+    - name: Verify UFW is active
+      command: ufw status
+      register: ufw_status
+      changed_when: false
+      failed_when: "'Status: active' not in ufw_status.stdout"
+
+    - name: Verify fail2ban is running
+      command: systemctl is-active fail2ban
+      register: fail2ban_status
+      changed_when: false
+      failed_when: fail2ban_status.stdout != "active"
+
+    - name: Verify Docker is installed and running
+      command: systemctl is-active docker
+      register: docker_status
+      changed_when: false
+      failed_when: docker_status.stdout != "active"
+
+    - name: Verify custom SSH port is listening
+      wait_for:
+        port: "{{ custom_ssh_port }}"
+        state: started
+        timeout: 5
+
+    - name: Print success message
+      debug:
+        msg: "All verifications passed successfully! The server is hardened and Docker is ready."

@@ -1,0 +1,45 @@
+---
+- name: Install unattended-upgrades
+  apt:
+    name: unattended-upgrades
+    state: present
+
+- name: Configure unattended-upgrades (security only)
+  copy:
+    dest: /etc/apt/apt.conf.d/50unattended-upgrades
+    content: |
+      Unattended-Upgrade::Allowed-Origins {
+          "${distro_id}:${distro_codename}-security";
+          // Extended Security Maintenance; doesn't necessarily exist for
+          // every release and this system may not have it installed, but if
+          // available, the policy for updates is such that unattended-upgrades
+          // should also install from here by default.
+          "${distro_id}ESMApps:${distro_codename}-apps-security";
+          "${distro_id}ESM:${distro_codename}-infra-security";
+      };
+      Unattended-Upgrade::Package-Blacklist {
+      };
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "{{ unattended_automatic_reboot_time }}";
+      Unattended-Upgrade::Mail "{{ unattended_mail }}";
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable unattended-upgrades periodic runs
+  copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Download-Upgradeable-Packages "1";
+      APT::Periodic::AutocleanInterval "7";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Ensure unattended-upgrades service is running
+  service:
+    name: unattended-upgrades
+    state: started
+    enabled: yes
